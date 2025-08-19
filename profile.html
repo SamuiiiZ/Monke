@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Monke Adventure Game</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background-color: #fffaf5;
+      color: #333;
+      text-align: center;
+      padding-top: 50px;
+      transition: background-color 0.4s ease, color 0.4s ease;
+      overflow-x: hidden;
+      min-height: 100vh;
+      position: relative;
+    }
+    .dark-mode {
+      background-color: #1e1e1e;
+      color: #fff;
+    }
+
+    .monke-img {
+      width: 200px;
+      border-radius: 20px;
+      margin-bottom: 20px;
+      transition: transform 0.3s ease;
+      position: relative;
+      z-index: 2;
+    }
+    .monke-img.wiggle {
+      animation: wiggle 0.5s ease;
+    }
+    @keyframes wiggle {
+      0% { transform: rotate(0); }
+      25% { transform: rotate(10deg); }
+      50% { transform: rotate(-10deg); }
+      75% { transform: rotate(10deg); }
+      100% { transform: rotate(0); }
+    }
+
+    .message {
+      font-size: 28px;
+      margin-bottom: 10px;
+    }
+
+    .wholesome-button {
+      background-color: #ff6f91;
+      color: white;
+      height: 55px;
+      width: 220px;
+      border: none;
+      border-radius: 30px;
+      font-size: 18px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.2s ease, background-color 0.3s ease;
+      margin-bottom: 20px;
+      user-select: none;
+    }
+    .wholesome-button:hover {
+      background-color: #f06292;
+    }
+    .wholesome-button:active {
+      transform: scale(0.95);
+    }
+
+    .quote {
+      margin-top: 15px;
+      font-size: 20px;
+      min-height: 40px;
+      transition: opacity 0.5s ease;
+      font-style: italic;
+      color: #555;
+      min-height: 50px;
+      user-select: none;
+    }
+
+    .heart, .banana, .confetti {
+      position: absolute;
+      font-size: 24px;
+      animation-fill-mode: forwards;
+      pointer-events: none;
+      user-select: none;
+      z-index: 10;
+    }
+    .heart {
+      animation: floatUp 1.5s ease-out forwards;
+    }
+    .banana {
+      animation: floatUpBanana 2s ease-out forwards;
+    }
+    .confetti {
+      animation: explode 1s ease-out forwards;
+    }
+    @keyframes floatUp {
+      0% { opacity: 1; transform: translateY(0); }
+      100% { opacity: 0; transform: translateY(-100px); }
+    }
+    @keyframes floatUpBanana {
+      0% { opacity: 1; transform: translateY(0) rotate(0deg); }
+      100% { opacity: 0; transform: translateY(-120px) rotate(360deg); }
+    }
+    @keyframes explode {
+      0% { transform: scale(0); opacity: 1; }
+      100% { transform: scale(2); opacity: 0; }
+    }
+
+    .controls {
+      margin-top: 15px;
+      font-size: 16px;
+      color: #666;
+      cursor: pointer;
+      user-select: none;
+    }
+    .controls:hover {
+      text-decoration: underline;
+    }
+
+    .status {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+      user-select: none;
+    }
+
+    .shop {
+      margin: 30px auto;
+      max-width: 320px;
+      text-align: center;
+      border: 2px solid #ff6f91;
+      border-radius: 15px;
+      padding: 20px;
+      background: #fff0f3;
+      color: #333;
+      user-select: none;
+    }
+    .shop.dark-mode {
+      background: #2a2a2a;
+      border-color: #f06292;
+      color: #eee;
+    }
+    .shop h3 {
+      margin-bottom: 15px;
+    }
+    .shop-item {
+      display: inline-block;
+      margin: 10px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform 0.3s ease;
+    }
+    .shop-item img {
+      width: 60px;
+      border-radius: 50%;
+      border: 3px solid transparent;
+      transition: border-color 0.3s ease;
+      user-select: none;
+    }
+    .shop-item:hover img {
+      border-color: #ff6f91;
+      transform: scale(1.1);
+    }
+    .shop-item.selected img {
+      border-color: #f06292;
+      transform: scale(1.2);
+    }
+
+    /* Position badges for bananas and level */
+    #bananaCount, #level {
+      display: inline-block;
+      margin: 0 12px;
+      padding: 8px 14px;
+      background: #ff6f91;
+      border-radius: 25px;
+      color: white;
+      font-weight: 700;
+      user-select: none;
+    }
+    .dark-mode #bananaCount, .dark-mode #level {
+      background: #f06292;
+    }
+
+    /* Achievement popup */
+    #achievement {
+      position: fixed;
+      top: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #ff6f91;
+      color: white;
+      font-weight: 700;
+      padding: 12px 24px;
+      border-radius: 30px;
+      box-shadow: 0 0 10px #f06292aa;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.5s ease;
+      z-index: 9999;
+      user-select: none;
+    }
+    #achievement.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* Hat accessory on monke */
+    .hat {
+      position: absolute;
+      width: 100px;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      pointer-events: none;
+      user-select: none;
+      z-index: 3;
+      animation-fill-mode: forwards;
+    }
+    @keyframes wiggleHat {
+      0% { transform: translateX(-50%) rotate(0); }
+      25% { transform: translateX(-50%) rotate(10deg); }
+      50% { transform: translateX(-50%) rotate(-10deg); }
+      75% { transform: translateX(-50%) rotate(10deg); }
+      100% { transform: translateX(-50%) rotate(0); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Monke Container -->
+  <div style="position: relative; display: inline-block;">
+    <img
+      id="monkeImage"
+      class="monke-img"
+      src="monke.jpg"
+      alt="Wholesome Monke"
+    />
+    <img id="hatAccessory" class="hat" style="display:none;" src="" alt="Hat Accessory" />
+  </div>
+
+  <p class="message" id="message">Monke believes in you 💖</p>
+
+  <button class="wholesome-button" onclick="handleClick()">Click Me</button>
+
+  <div class="quote" id="quote"></div>
+
+  <div class="status">
+    <span id="bananaCount">🍌 Bananas: 0</span>
+    <span id="level">🐒 Level: 1</span>
+  </div>
+
+  <div class="controls" onclick="toggleMusic()">🎵 Toggle Music</div>
+  <div class="controls" onclick="toggleDarkMode()">🌗 Toggle Dark/Light Mode</div>
+
+  <!-- Shop Section -->
+  <div id="shop" class="shop">
+    <h3>Banana Shop 🍌🛍️</h3>
+    <p>Buy hats to dress your Monke!</p>
+    <div id="shopItems">
+      <!-- Items added by JS -->
+    </div>
+  </div>
+
+  <!-- Achievement Popup -->
+  <div id="achievement"></div>
+
+  <!-- Background Music -->
+  <audio id="bgMusic" loop>
+    <source src="https://cdn.pixabay.com/audio/2022/03/11/audio_d65e221b41.mp3" type="audio/mpeg" />
+  </audio>
+
+  <!-- Monke Sound -->
+  <audio id="monkeSound">
+    <source src="https://cdn.pixabay.com/audio/2022/11/07/audio_7f5f77267d.mp3" type="audio/mpeg" />
+  </audio>
+
+<script>
+  // Game Data
+  let bananaCount = 0;
+  let level = 1;
+  let hats = [
+    { id: 'none', name: 'No Hat', cost: 0, img: '' },
+    { id: 'party', name: 'Party Hat', cost: 5, img: 'party.jpg' },
+    { id: 'crown', name: 'Royal Crown', cost: 15, img: 'https://cdn.pixabay.com/photo/2014/04/02/14/03/crown-306152_1280.png' },
+    { id: 'sunglasses', name: 'Cool Shades', cost: 10, img: 'https://cdn.pixabay.com/photo/2014/04/02/14/01/sunglasses-306154_1280.png' }
+  ];
+  let selectedHat = 'none';
+
+  // Load saved data from localStorage
+  function loadGame() {
+    const savedBananas = localStorage.getItem('bananaCount');
+    const savedLevel = localStorage.getItem('level');
+    const savedHat = localStorage.getItem('selectedHat');
+    if (savedBananas !== null) bananaCount = parseInt(savedBananas);
+    if (savedLevel !== null) level = parseInt(savedLevel);
+    if (savedHat !== null) selectedHat = savedHat;
+    updateUI();
+    updateHatVisual();
+  }
+
+  // Save current game state
+  function saveGame() {
+    localStorage.setItem('bananaCount', bananaCount);
+    localStorage.setItem('level', level);
+    localStorage.setItem('selectedHat', selectedHat);
+  }
+
+  // Update all UI elements
+  function updateUI() {
+    document.getElementById('bananaCount').textContent = `🍌 Bananas: ${bananaCount}`;
+    document.getElementById('level').textContent = `🐒 Level: ${level}`;
+  }
+
+  // Show a random wholesome quote for 2 seconds
+  const quotes = [
+    "You’re doing great!",
+    "Keep being awesome!",
+    "Monke is proud of you!",
+    "Every click counts!",
+    "Believe in yourself!",
+    "Monke loves you! 💖",
+    "Stay positive and smile!",
+    "Bananas for days!",
+    "You are unstoppable!",
+    "Together we monke on!"
+  ];
+  function showQuote() {
+    const quoteEl = document.getElementById('quote');
+    const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
+    quoteEl.style.opacity = '0';
+    setTimeout(() => {
+      quoteEl.textContent = randomQuote;
+      quoteEl.style.opacity = '1';
+    }, 400);
+    setTimeout(() => {
+      quoteEl.style.opacity = '0';
+    }, 2500);
+  }
+
+  // Spawn hearts floating up on click
+  function spawnHearts() {
+    for (let i = 0; i < 3; i++) {
+      const heart = document.createElement('div');
+      heart.className = 'heart';
+      heart.textContent = '💖';
+      heart.style.left = (window.innerWidth / 2 + (Math.random() * 100 - 50)) + 'px';
+      heart.style.top = (window.innerHeight / 2 + 100) + 'px';
+      document.body.appendChild(heart);
+      setTimeout(() => heart.remove(), 1500);
+    }
+  }
+
+  // Spawn bananas floating up for each banana gained
+  function spawnBanana() {
+    const banana = document.createElement('div');
+    banana.className = 'banana';
+    banana.textContent = '🍌';
+    banana.style.left = (window.innerWidth / 2 + (Math.random() * 120 - 60)) + 'px';
+    banana.style.top = (window.innerHeight / 2 + 120) + 'px';
+    document.body.appendChild(banana);
+    setTimeout(() => banana.remove(), 2000);
+  }
+
+  // Animate monke wiggle
+  function wiggleMonke() {
+    const monke = document.getElementById('monkeImage');
+    monke.classList.add('wiggle');
+    setTimeout(() => monke.classList.remove('wiggle'), 500);
+
+    // Also wiggle hat if visible
+    const hat = document.getElementById('hatAccessory');
+    if(hat.style.display !== 'none'){
+      hat.style.animation = 'wiggleHat 0.5s ease';
+      setTimeout(() => {
+        hat.style.animation = '';
+      }, 500);
+    }
+  }
+
+  // Play monke sound
+  function playMonkeSound() {
+    const sound = document.getElementById('monkeSound');
+    sound.currentTime = 0;
+    sound.play();
+  }
+
+  // Level up if enough bananas
+  function checkLevelUp() {
+    const nextLevelThreshold = level * 10;
+    if(bananaCount >= nextLevelThreshold) {
+      level++;
+      showAchievement(`🎉 Level Up! You reached level ${level}!`);
+      updateUI();
+      saveGame();
+    }
+  }
+
+  // Handle main button click
+  function handleClick() {
+    bananaCount++;
+    updateUI();
+    saveGame();
+    showQuote();
+    spawnHearts();
+    spawnBanana();
+    wiggleMonke();
+    playMonkeSound();
+    checkLevelUp();
+  }
+
+  // Toggle background music
+  function toggleMusic() {
+    const music = document.getElementById('bgMusic');
+    if(music.paused){
+      music.volume = 0.15;
+      music.play();
+      alert("Music ON 🎵");
+    } else {
+      music.pause();
+      alert("Music OFF 🔇");
+    }
+  }
+
+  // Toggle dark/light mode
+  function toggleDarkMode() {
+    document.body.classList.toggle('dark-mode');
+    document.getElementById('shop').classList.toggle('dark-mode');
+  }
+
+  // Show achievement popup
+  function showAchievement(text) {
+    const ach = document.getElementById('achievement');
+    ach.textContent = text;
+    ach.classList.add('show');
+    setTimeout(() => ach.classList.remove('show'), 3000);
+  }
+
+  // Shop logic: Display hats and handle purchase
+  function loadShop() {
+    const shopItemsContainer = document.getElementById('shopItems');
+    shopItemsContainer.innerHTML = '';
+    hats.forEach(hat => {
+      if(hat.id === 'none') return; // Skip 'No Hat' in shop
+      const itemDiv = document.createElement('div');
+      itemDiv.className = 'shop-item';
+      if(selectedHat === hat.id) itemDiv.classList.add('selected');
+      itemDiv.title = `${hat.name} - ${hat.cost} 🍌`;
+      itemDiv.onclick = () => buyHat(hat.id);
+      const img = document.createElement('img');
+      img.src = hat.img;
+      img.alt = hat.name;
+      itemDiv.appendChild(img);
+      shopItemsContainer.appendChild(itemDiv);
+    });
+  }
+
+  function buyHat(hatId) {
+    const hat = hats.find(h => h.id === hatId);
+    if (!hat) return;
+    if (bananaCount >= hat.cost) {
+      bananaCount -= hat.cost;
+      selectedHat = hat.id;
+      updateUI();
+      updateHatVisual();
+      saveGame();
+      loadShop();
+      showAchievement(`🧢 Purchased ${hat.name}!`);
+    } else {
+      alert("Not enough bananas! Keep clicking 🍌");
+    }
+  }
+
+  // Update hat on monke image
+  function updateHatVisual() {
+    const hatImg = document.getElementById('hatAccessory');
+    const hat = hats.find(h => h.id === selectedHat);
+    if (hat && hat.img) {
+      hatImg.src = hat.img;
+      hatImg.style.display = 'block';
+    } else {
+      hatImg.style.display = 'none';
+    }
+  }
+
+  // Initialize game on page load
+  window.onload = () => {
+    loadGame();
+    loadShop();
+  };
+</script>
+
+</body>
+</html>
